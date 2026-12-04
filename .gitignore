@@ -3,3 +3,9 @@ build/
 *.elf
 *.map
 .vscode/
+
+# Berisi password Wi-Fi/OTA kelompok. Pakai config.example.h sebagai contoh.
+ota/*/config.h
+
+# Folder server OTA lokal (hasil publish_fw.py)
+server_root/
