@@ -13,7 +13,7 @@
     d = ganti mode DEMO/MANUAL                         ? = tampilkan bantuan
 
   Pin (expansion board ESP32 30-pin):
-    Servo  : GPIO 13 (baris D13: kuning=S, merah=V, coklat=G)
+    Servo  : GPIO 19 (header KANAN, baris D19: kuning=S, merah=V, coklat=G)
     LCD I2C: SDA GPIO 21, SCL GPIO 22 (header I2C kanan bawah)
 */
 
@@ -22,7 +22,7 @@
 #include <ESP32Servo.h>
 
 // ---------------- Konfigurasi ----------------
-const int PIN_SERVO = 13;
+const int PIN_SERVO = 19;
 const int PIN_SDA   = 21;
 const int PIN_SCL   = 22;
 const uint8_t LCD_ADDR = 0x27;      // Jika LCD kosong, coba 0x3F (lihat hasil scan I2C)

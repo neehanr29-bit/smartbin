@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // SALINAN CONTOH. Salin file ini menjadi config.h lalu isi data kelompok.
 // config.h tidak ikut ke Git karena berisi password.
 
@@ -14,7 +14,7 @@
 #define MIN_FREE_HEAP     12000
 
 // ---------------- Perangkat keras SmartBin ----------------
-#define PIN_SERVO     13
+#define PIN_SERVO     19
 #define I2C_SDA       21
 #define I2C_SCL       22
 #define LCD_ADDR      0x27

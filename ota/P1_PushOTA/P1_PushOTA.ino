@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Praktikum OTA - Pertemuan 1: Push OTA di jaringan lokal (LAN)
  * Board : NodeMCU ESP8266 atau ESP32 DevKit (satu kode untuk keduanya)
  * Library: bawaan core (ArduinoOTA), tidak perlu instal tambahan
@@ -23,7 +23,7 @@
 
 // ---- Servo pemilah SmartBin (hanya ESP32) ----
 #if defined(ESP32)
-const int PIN_SERVO = 13;        // baris D13: kuning=S, merah=V, coklat=G
+const int PIN_SERVO = 19;        // baris D19 (header kanan): kuning=S, merah=V, coklat=G
 const int SUDUT_NETRAL = 90;     // posisi aman: netral/tertutup
 Servo servoPemilah;
 #endif
