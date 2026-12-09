@@ -9,3 +9,4 @@ ota/*/config.h
 
 # Folder server OTA lokal (hasil publish_fw.py)
 server_root/
+tests/*/config.h

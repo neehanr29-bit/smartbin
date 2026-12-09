@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model 3D SmartBin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: viewer 3D besar di kiri, panel kontrol dan daftar bagian di kanan; satu kolom di ponsel. */
+:root {
+  --bg: #f2f4f1;
+  --panel: #ffffff;
+  --ink: #1c2420;
+  --muted: #5b675f;
+  --line: #d8ddd8;
+  --organik: #2f8a57;
+  --anorganik: #2b6cb0;
+  --servo: #d96a0a;
+  --scene: #e6eae6;
+  --grid: #c7cec7;
+  --edge: #55605a;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101412; --panel: #181e1b; --ink: #e7ece8; --muted: #98a59d; --line: #2b3530;
+    --organik: #4cb67c; --anorganik: #5b9be0; --servo: #f08a2b;
+    --scene: #141a17; --grid: #28322d; --edge: #98a59d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101412; --panel: #181e1b; --ink: #e7ece8; --muted: #98a59d; --line: #2b3530;
+  --organik: #4cb67c; --anorganik: #5b9be0; --servo: #f08a2b;
+  --scene: #141a17; --grid: #28322d; --edge: #98a59d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 372px; height: 100%; }
+.viewer { position: relative; min-height: 0; background: var(--scene); overflow: hidden; }
+#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.tags { position: absolute; inset: 0; pointer-events: none; }
+.tag {
+  position: absolute; transform: translate(-50%, -50%);
+  font: 500 11px/1 var(--font-mono); padding: 4px 7px; border-radius: 4px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+  white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.12);
+}
+.tag::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dot, var(--muted)); margin-right: 6px; vertical-align: 0; }
+.hud { position: absolute; left: 16px; top: 14px; pointer-events: none; }
+.hud h1 { margin: 0; font: 600 20px/1.2 var(--font-body); letter-spacing: -0.01em; }
+.hud p { margin: 2px 0 0; font: 400 12px/1.4 var(--font-mono); color: var(--muted); }
+.hint { position: absolute; left: 16px; bottom: 12px; font: 400 12px/1.3 var(--font-mono); color: var(--muted); pointer-events: none; }
+.readout {
+  position: absolute; right: 16px; top: 14px; font: 500 13px/1 var(--font-mono);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+}
+.readout b { color: var(--servo); font-weight: 600; }
+
+aside { overflow: auto; padding: 18px 18px 28px; background: var(--panel); border-left: 1px solid var(--line); }
+section + section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+h2 { margin: 0 0 10px; font: 600 12px/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+button {
+  font: 500 13px/1 var(--font-body); color: var(--ink); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--anorganik); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button.org[aria-pressed="true"] { background: var(--organik); border-color: var(--organik); color: #fff; }
+button.ano[aria-pressed="true"] { background: var(--anorganik); border-color: var(--anorganik); color: #fff; }
+input[type="range"] { width: 100%; accent-color: var(--servo); margin: 12px 0 4px; }
+.scale { display: flex; justify-content: space-between; font: 400 11px/1 var(--font-mono); color: var(--muted); }
+label.chk { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 11px/1.2 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); white-space: nowrap; }
+.dims { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; margin: 0; }
+.dims dt { color: var(--muted); }
+.dims dd { margin: 0; font: 500 13px/1.5 var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+code { font-family: var(--font-mono); font-size: 12.5px; }
+.map td:first-child { font-family: var(--font-mono); white-space: nowrap; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+@media (max-width: 820px) {
+  html, body { height: auto; }
+  .app { grid-template-columns: 1fr; height: auto; }
+  .viewer { height: 440px; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  .readout { top: auto; bottom: 12px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="viewer" id="viewer">
+    <canvas id="c" aria-label="Model 3D tong sampah SmartBin"></canvas>
+    <div class="tags" id="tags"></div>
+    <div class="hud"><h1>SmartBin</h1><p>ESP32 · servo MG996R · LCD 16×2 · satuan cm</p></div>
+    <div class="readout" id="readout">Servo <b>90°</b> · NETRAL</div>
+    <div class="hint">Seret: putar · Scroll: zoom · Klik kanan seret: geser</div>
+  </div>
+
+  <aside>
+    <section>
+      <h2>Servo pemilah</h2>
+      <div class="row" role="group" aria-label="Posisi servo">
+        <button class="org" data-angle="30" aria-pressed="false">Organik 30°</button>
+        <button data-angle="90" aria-pressed="false">Netral 90°</button>
+        <button class="ano" data-angle="150" aria-pressed="false">Anorganik 150°</button>
+      </div>
+      <input id="slider" type="range" min="30" max="150" step="1" value="90" aria-label="Sudut servo">
+      <div class="scale"><span>30°</span><span>90°</span><span>150°</span></div>
+      <div class="stack" style="margin-top:12px">
+        <label class="chk"><input type="checkbox" id="demo" checked> Demo otomatis (sama dengan <code>smartbin.ino</code>)</label>
+      </div>
+      <p class="note">Layar LCD di model ikut berubah seperti kode: baris 1 sudut, baris 2 posisi, nomor siklus, dan huruf mode (D demo, M manual).</p>
+    </section>
+
+    <section>
+      <h2>Tampilan</h2>
+      <div class="row" role="group" aria-label="Dinding">
+        <button id="glass" aria-pressed="true">Tembus pandang</button>
+        <button id="solid" aria-pressed="false">Tertutup</button>
+      </div>
+      <div class="stack" style="margin-top:12px">
+        <label class="chk"><input type="checkbox" id="tagsToggle" checked> Label komponen</label>
+      </div>
+      <div class="row" style="margin-top:12px" role="group" aria-label="Sudut pandang">
+        <button data-view="depan">Depan</button>
+        <button data-view="samping">Samping</button>
+        <button data-view="atas">Atas</button>
+        <button data-view="dalam">Elektronik</button>
+        <button data-view="iso">Reset</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ukuran</h2>
+      <dl class="dims" id="dims"></dl>
+    </section>
+
+    <section>
+      <h2>Daftar potong panel</h2>
+      <table>
+        <thead><tr><th>Bagian</th><th class="n">Jml</th><th class="n">cm</th></tr></thead>
+        <tbody id="cutlist"></tbody>
+      </table>
+      <p class="note">Bahan panel 6 mm (MDF atau akrilik). Ukuran sudah memperhitungkan tebal panel.</p>
+    </section>
+
+    <section>
+      <h2>Sambungan ke ESP32</h2>
+      <table class="map">
+        <thead><tr><th>Komponen</th><th>Pin</th></tr></thead>
+        <tbody>
+          <tr><td><span class="sw" style="background:var(--servo)"></span>Servo sinyal</td><td>GPIO 13 (baris D13, kolom S)</td></tr>
+          <tr><td><span class="sw" style="background:#c0392b"></span>Servo daya</td><td>V, jumper di 5V</td></tr>
+          <tr><td><span class="sw" style="background:#7e57c2"></span>LCD SDA / SCL</td><td>GPIO 21 / GPIO 22</td></tr>
+          <tr><td>Alamat LCD</td><td>0x27</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Model ini konseptual untuk perencanaan. Letak plat pengarah dan ukuran bisa disesuaikan dengan tong yang dipakai.</p>
+    </section>
+  </aside>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- Parameter (cm) ---------- */
+const P = { W: 40, D: 30, H: 55, t: 0.6, chuteIn: 14, pivotY: 38, flapL: 12, partTop: 26 };
+const innerD = P.D - 2 * P.t;
+const chuteTop = P.H - P.t;
+const chuteH = chuteTop - P.pivotY;
+const binW = (P.W - 2 * P.t - P.t) / 2;
+const flapW = P.chuteIn - 0.6;
+
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
+
+/* ---------- Renderer, kamera ---------- */
+const canvas = $('#c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 1, 800);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2 - 0.02;
+controls.minDistance = 25;
+controls.maxDistance = 260;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8d978f, 1.05));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(50, 90, 70);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+fill.position.set(-60, 40, -30);
+scene.add(fill);
+
+/* ---------- Material dan tepi ---------- */
+const mats = [];
+const edges = [];
+function mkMat(color, solid = 1, glass = 0.2, rough = 0.75) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.04 });
+  mats.push({ m, solid, glass });
+  return m;
+}
+function addEdges(mesh) {
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x555555, transparent: true, opacity: 0.8 }));
+  mesh.add(e);
+  edges.push(e);
+}
+function box(w, h, d, mat, x, y, z, withEdges = true, parent = scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  if (withEdges) addEdges(mesh);
+  return mesh;
+}
+function cyl(r, len, mat, x, y, z, axis = 'z', parent = scene) {
+  const g = new THREE.CylinderGeometry(r, r, len, 20);
+  if (axis === 'z') g.rotateX(Math.PI / 2);
+  if (axis === 'x') g.rotateZ(Math.PI / 2);
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+const plain = (c, r = 0.6, metal = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: metal });
+
+const wallMat = mkMat(0xdfe4df, 1, 0.16);
+const innerMat = mkMat(0xc9d3d6, 1, 0.38);
+const lidMat = mkMat(0xd3d9d3, 1, 0.22);
+
+/* ---------- Badan tong ---------- */
+const { W, D, H, t } = P;
+box(W, t, D, wallMat, 0, t / 2, 0);                                   // alas
+box(W, H, t, wallMat, 0, H / 2, -D / 2 + t / 2);                      // dinding belakang
+box(t, H, innerD, wallMat, -W / 2 + t / 2, H / 2, 0);                 // samping kiri
+box(t, H, innerD, wallMat, W / 2 - t / 2, H / 2, 0);                  // samping kanan
+
+// Dinding depan dibuat dari 4 potongan agar ada jendela LCD
+const win = { w: 7.2, h: 2.4, cy: 46 };
+const wy0 = win.cy - win.h / 2, wy1 = win.cy + win.h / 2;
+const fz = D / 2 - t / 2;
+box(W, wy0, t, wallMat, 0, wy0 / 2, fz);
+box(W, H - wy1, t, wallMat, 0, wy1 + (H - wy1) / 2, fz);
+const sideW = (W - win.w) / 2;
+box(sideW, win.h, t, wallMat, -(win.w / 2 + sideW / 2), win.cy, fz);
+box(sideW, win.h, t, wallMat, (win.w / 2 + sideW / 2), win.cy, fz);
+
+// Tutup dengan lubang masuk
+{
+  const s = new THREE.Shape();
+  s.moveTo(-W / 2, -D / 2); s.lineTo(W / 2, -D / 2); s.lineTo(W / 2, D / 2); s.lineTo(-W / 2, D / 2); s.closePath();
+  const h = new THREE.Path();
+  const a = P.chuteIn / 2;
+  h.moveTo(-a, -a); h.lineTo(-a, a); h.lineTo(a, a); h.lineTo(a, -a); h.closePath();
+  s.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  const lid = new THREE.Mesh(g, lidMat);
+  lid.position.y = H - t;
+  scene.add(lid);
+  addEdges(lid);
+}
+
+// Kaki
+const footMat = plain(0x2b2f2d, 0.8);
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(1.8, 2, footMat, sx * 17, -1, sz * 12, 'y');
+
+// Saluran masuk (chute)
+const cOut = P.chuteIn / 2 + t / 2;
+box(P.chuteIn + 2 * t, chuteH, t, innerMat, 0, P.pivotY + chuteH / 2, -cOut);
+box(P.chuteIn + 2 * t, chuteH, t, innerMat, 0, P.pivotY + chuteH / 2, cOut);
+box(t, chuteH, P.chuteIn, innerMat, -cOut, P.pivotY + chuteH / 2, 0);
+box(t, chuteH, P.chuteIn, innerMat, cOut, P.pivotY + chuteH / 2, 0);
+
+// Sekat tengah dan volume ruang
+box(t, P.partTop, innerD, innerMat, 0, P.partTop / 2, 0);
+const binVolH = P.partTop - t;
+const orgVol = new THREE.Mesh(new THREE.BoxGeometry(binW, binVolH, innerD), new THREE.MeshBasicMaterial({ color: 0x2f8a57, transparent: true, opacity: 0.16, depthWrite: false }));
+orgVol.position.set(-(t / 2 + binW / 2), t + binVolH / 2, 0);
+scene.add(orgVol);
+const anoVol = new THREE.Mesh(new THREE.BoxGeometry(binW, binVolH, innerD), new THREE.MeshBasicMaterial({ color: 0x2b6cb0, transparent: true, opacity: 0.16, depthWrite: false }));
+anoVol.position.set((t / 2 + binW / 2), t + binVolH / 2, 0);
+scene.add(anoVol);
+
+/* ---------- Plat pengarah + servo ---------- */
+const flapGroup = new THREE.Group();
+flapGroup.position.set(0, P.pivotY, 0);
+scene.add(flapGroup);
+const flapMat = plain(0xe8710a, 0.5, 0.2);
+const flap = new THREE.Mesh(new THREE.BoxGeometry(0.5, P.flapL, flapW), flapMat);
+flap.position.y = -P.flapL / 2;
+flapGroup.add(flap);
+addEdges(flap);
+const shaft = cyl(0.3, 14.6, plain(0x9aa3a8, 0.3, 0.8), 0, 0, -0.55, 'z', flapGroup);
+const horn = box(0.5, 3.0, 0.15, plain(0xf2f2f2, 0.5), 0, -1.5, -7.72, false, flapGroup);
+
+const servoBody = plain(0x1d2024, 0.55);
+const sz = -9.55;
+box(4.07, 2.0, 3.7, servoBody, 1.0, P.pivotY, sz, false);                                   // badan MG996R
+box(5.4, 2.0, 0.25, servoBody, 1.0, P.pivotY, sz - 0.9, false);                             // telinga dudukan
+cyl(0.55, 0.5, plain(0xc8ccd0, 0.3, 0.7), 0, P.pivotY, -7.45, 'z');                         // boss output
+box(8, 5.5, 0.4, plain(0x7a8187, 0.5, 0.5), 1.0, P.pivotY, -11.7, false);                   // braket
+const standMat = plain(0xb7bcc0, 0.4, 0.7);
+for (const dx of [-2.6, 4.6]) for (const dy of [-2.0, 2.0]) cyl(0.4, 2.6, standMat, dx, P.pivotY + dy, -12.8, 'z');
+
+/* ---------- LCD di balik jendela ---------- */
+const lcdBody = plain(0x15181b, 0.6);
+const lcdZ = D / 2 - t - 0.35;
+box(8.0, 3.6, 0.7, lcdBody, 0, win.cy, lcdZ, false);
+box(4.0, 1.6, 0.5, plain(0x1565c0, 0.5), 0, win.cy, lcdZ - 0.6, false);                     // modul I2C
+
+const lcdCanvas = document.createElement('canvas');
+lcdCanvas.width = 512; lcdCanvas.height = 128;
+const lctx = lcdCanvas.getContext('2d');
+const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+lcdTex.colorSpace = THREE.SRGBColorSpace;
+const lcdScreen = new THREE.Mesh(new THREE.PlaneGeometry(6.45, 1.5), new THREE.MeshBasicMaterial({ map: lcdTex }));
+lcdScreen.position.set(0, win.cy, D / 2 - t + 0.015);
+scene.add(lcdScreen);
+
+function drawLCD(l1, l2) {
+  lctx.fillStyle = '#b6cd47';
+  lctx.fillRect(0, 0, 512, 128);
+  lctx.fillStyle = '#243214';
+  lctx.font = '600 52px "IBM Plex Mono", monospace';
+  lctx.textBaseline = 'middle';
+  lctx.textAlign = 'center';
+  [l1, l2].forEach((line, r) => {
+    const s = line.padEnd(16, ' ').slice(0, 16);
+    for (let i = 0; i < 16; i++) if (s[i] !== ' ') lctx.fillText(s[i], i * 32 + 16, r * 64 + 34);
+  });
+  lcdTex.needsUpdate = true;
+}
+
+/* ---------- Stiker depan ---------- */
+function decal(text, color, w, h, x, y) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = Math.round(512 * h / w);
+  const g = c.getContext('2d');
+  g.fillStyle = color;
+  const r = 28;
+  g.beginPath(); g.roundRect(0, 0, c.width, c.height, r); g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = '600 ' + Math.round(c.height * 0.46) + 'px "IBM Plex Sans", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, c.width / 2, c.height / 2 + 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.position.set(x, y, D / 2 + 0.02);
+  scene.add(m);
+  return { m, tex, c };
+}
+const decals = [
+  decal('ORGANIK', '#2f8a57', 14, 3.4, -9.6, 14),
+  decal('ANORGANIK', '#2b6cb0', 14, 3.4, 9.6, 14),
+  decal('SMARTBIN', '#2b3330', 9.5, 2.2, 0, 41),
+];
+document.fonts && document.fonts.ready.then(() => { decals.forEach(() => {}); drawLCD(lcdLines()[0], lcdLines()[1]); });
+
+/* ---------- ESP32, expansion board, catu daya ---------- */
+const pcb = plain(0x1b1f23, 0.55);
+const bz = -13.4;
+const bx = -13, by = 42;
+box(7.0, 9.2, 0.2, pcb, bx, by, bz, false);                                                 // expansion board
+box(2.8, 5.4, 0.2, plain(0x23282d, 0.5), bx + 0.3, by + 1.2, bz + 0.2, false);               // ESP32 DevKit
+box(1.9, 1.7, 0.18, plain(0xb9bfc4, 0.3, 0.7), bx + 0.3, by + 3.4, bz + 0.38, false);        // modul WROOM
+const strips = [[0xe3b505, -2.9], [0xc0392b, -2.45], [0x555b60, -2.0]];                      // kolom S, V, G
+for (const [col, dx] of strips) box(0.34, 7.4, 0.25, plain(col, 0.6), bx + dx, by + 0.4, bz + 0.2, false);
+box(1.3, 1.1, 0.8, plain(0x2b2f33, 0.5), bx + 2.6, by - 4.0, bz + 0.45, false);              // jack DC
+box(0.7, 0.35, 0.3, plain(0xf1c40f, 0.5), bx - 0.5, by - 3.3, bz + 0.3, false);              // jumper kuning
+const bStand = plain(0xb7bcc0, 0.4, 0.7);
+for (const dx of [-3.1, 3.1]) for (const dy of [-4.0, 4.0]) cyl(0.35, 0.8, bStand, bx + dx, by + dy, bz - 0.5, 'z');
+
+const bankMat = plain(0x394149, 0.5, 0.2);
+box(2.0, 10, 6.5, bankMat, 14.5, 43, -10, false);                                            // catu daya 5 V
+box(0.12, 0.5, 0.5, plain(0x39d98a, 0.2), 13.5, 46, -10, false);                             // LED
+
+function cable(points, color) {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.14, 6, false), plain(color, 0.7));
+  scene.add(m);
+}
+cable([[3.1, 38, -9.8], [5, 35.5, -9.5], [-2, 34.6, -12.2], [-9.8, 38.8, -13.0]], 0xe3b505);  // servo
+cable([[0, 46, 13.3], [-8.5, 45.5, 11.5], [-14.5, 42, 3], [-11.5, 38.4, -12.6]], 0x7e57c2);   // I2C
+cable([[14.5, 38, -10], [7, 35.2, -12.8], [-8.5, 37.3, -13.0]], 0xc0392b);                    // daya
+
+/* ---------- Lantai ---------- */
+let grid;
+function buildGrid(c) {
+  if (grid) { scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  grid = new THREE.GridHelper(220, 44, c, c);
+  grid.position.y = -2;
+  scene.add(grid);
+}
+
+/* ---------- Label komponen ---------- */
+const tagDefs = [
+  ['Lubang masuk 14×14', [0, 57.5, 0], '#6b7a72'],
+  ['LCD 16×2 (0x27)', [0, 46, D / 2 + 1.5], '#9bb83a'],
+  ['Servo MG996R', [4.5, P.pivotY + 3.4, -10.5], '#d96a0a'],
+  ['Plat pengarah', [0, P.pivotY - 8, 0], '#e8710a'],
+  ['ESP32 + expansion board', [-13, 49.2, bz], '#1565c0'],
+  ['Catu daya 5 V', [14.5, 49.5, -10], '#39d98a'],
+  ['Ruang organik', [-9.8, 13, 3], '#2f8a57'],
+  ['Ruang anorganik', [9.8, 13, 3], '#2b6cb0'],
+];
+const tagsEl = $('#tags');
+const tags = tagDefs.map(([text, pos, dot]) => {
+  const el = document.createElement('div');
+  el.className = 'tag';
+  el.style.setProperty('--dot', dot);
+  el.textContent = text;
+  tagsEl.appendChild(el);
+  return { el, v: new THREE.Vector3(...pos) };
+});
+function updateTags(w, h) {
+  const tmp = new THREE.Vector3();
+  for (const tg of tags) {
+    tmp.copy(tg.v).project(camera);
+    const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.15 && Math.abs(tmp.y) < 1.15;
+    tg.el.style.display = vis ? '' : 'none';
+    tg.el.style.left = ((tmp.x * 0.5 + 0.5) * w) + 'px';
+    tg.el.style.top = ((-tmp.y * 0.5 + 0.5) * h) + 'px';
+  }
+}
+
+/* ---------- Tema ---------- */
+function applyTheme() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = (n) => cs.getPropertyValue(n).trim();
+  scene.background = new THREE.Color(g('--scene'));
+  buildGrid(new THREE.Color(g('--grid')));
+  const ec = new THREE.Color(g('--edge'));
+  edges.forEach((e) => e.material.color.copy(ec));
+}
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+/* ---------- Dinding: tembus pandang / tertutup ---------- */
+function setGlass(on) {
+  mats.forEach(({ m, solid, glass }) => {
+    const o = on ? glass : solid;
+    m.opacity = o; m.transparent = o < 1; m.depthWrite = o >= 1; m.needsUpdate = true;
+  });
+  orgVol.visible = anoVol.visible = on;
+  $('#glass').setAttribute('aria-pressed', String(on));
+  $('#solid').setAttribute('aria-pressed', String(!on));
+}
+$('#glass').onclick = () => setGlass(true);
+$('#solid').onclick = () => setGlass(false);
+$('#tagsToggle').onchange = (e) => { tagsEl.style.display = e.target.checked ? '' : 'none'; };
+
+/* ---------- Servo + LCD (meniru smartbin.ino) ---------- */
+let target = 90, angle = 90, siklus = 0, demo = true, step = 0, lastDemo = -1e9;
+const seq = [90, 30, 90, 150];
+const labelOf = (a) => (a <= 60 ? 'ORGANIK' : a >= 120 ? 'ANORGANIK' : 'NETRAL');
+function lcdLines() {
+  const s = String(Math.round(target)).padStart(3, ' ');
+  return [`Servo: ${s} deg`, `${labelOf(target).padEnd(10)} #${String(siklus).padStart(3, '0')}${demo ? 'D' : 'M'}`];
+}
+function refreshUI() {
+  const [a, b] = lcdLines();
+  drawLCD(a, b);
+  $('#readout').innerHTML = `Servo <b>${Math.round(target)}°</b> · ${labelOf(target)}`;
+  $('#slider').value = target;
+  $('#demo').checked = demo;
+  document.querySelectorAll('[data-angle]').forEach((b2) => b2.setAttribute('aria-pressed', String(Number(b2.dataset.angle) === Math.round(target))));
+}
+function setTarget(a, manual) {
+  target = a;
+  if (manual) demo = false;
+  refreshUI();
+}
+document.querySelectorAll('[data-angle]').forEach((b) => b.onclick = () => setTarget(Number(b.dataset.angle), true));
+$('#slider').oninput = (e) => setTarget(Number(e.target.value), true);
+$('#demo').onchange = (e) => { demo = e.target.checked; lastDemo = performance.now(); refreshUI(); };
+
+/* ---------- Sudut pandang ---------- */
+const views = {
+  iso: [[62, 48, 82], [0, 26, 0]],
+  depan: [[0, 30, 100], [0, 27, 0]],
+  samping: [[100, 30, 0], [0, 27, 0]],
+  atas: [[0, 118, 1], [0, 27, 0]],
+  dalam: [[26, 46, 46], [-2, 41, -7]],
+};
+function setView(name) {
+  const [p, tg] = views[name];
+  const k = camera.aspect < 1 ? 1.45 : 1;
+  const c = new THREE.Vector3(...tg);
+  camera.position.copy(new THREE.Vector3(...p).sub(c).multiplyScalar(k).add(c));
+  controls.target.copy(c);
+  controls.update();
+}
+document.querySelectorAll('[data-view]').forEach((b) => b.onclick = () => setView(b.dataset.view));
+
+/* ---------- Ukuran dan daftar potong ---------- */
+$('#dims').innerHTML = [
+  ['Ukuran luar (L × D × T)', `${P.W} × ${P.D} × ${P.H}`],
+  ['Lubang masuk', `${P.chuteIn} × ${P.chuteIn}`],
+  ['Tiap ruang (L × D)', `${fmt(binW)} × ${fmt(innerD)}`],
+  ['Volume efektif per ruang', `± ${Math.round(binW * innerD * (P.partTop - P.t) / 1000)} L`],
+  ['Jendela LCD', `${fmt(win.w)} × ${fmt(win.h)}`],
+].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+const cut = [
+  ['Alas', 1, `${P.W} × ${P.D}`],
+  ['Dinding depan (jendela LCD)', 1, `${P.W} × ${P.H}`],
+  ['Dinding belakang', 1, `${P.W} × ${P.H}`],
+  ['Dinding samping', 2, `${fmt(innerD)} × ${P.H}`],
+  ['Tutup (lubang masuk)', 1, `${P.W} × ${P.D}`],
+  ['Sekat tengah', 1, `${fmt(innerD)} × ${P.partTop}`],
+  ['Saluran, depan dan belakang', 2, `${fmt(P.chuteIn + 2 * P.t)} × ${fmt(chuteH)}`],
+  ['Saluran, kiri dan kanan', 2, `${P.chuteIn} × ${fmt(chuteH)}`],
+  ['Plat pengarah (servo)', 1, `${fmt(flapW)} × ${P.flapL}`],
+  ['Braket servo', 1, '8 × 5,5'],
+];
+$('#cutlist').innerHTML = cut.map(([n, q, s]) => `<tr><td>${n}</td><td class="n">${q}</td><td class="n">${s}</td></tr>`).join('');
+
+/* ---------- Ukuran kanvas ---------- */
+const viewer = $('#viewer');
+let vw = 1, vh = 1;
+new ResizeObserver(() => {
+  vw = Math.max(1, viewer.clientWidth); vh = Math.max(1, viewer.clientHeight);
+  renderer.setSize(vw, vh, false);
+  camera.aspect = vw / vh;
+  camera.updateProjectionMatrix();
+}).observe(viewer);
+
+/* ---------- Loop ---------- */
+let prev = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  if (demo && now - lastDemo >= 2000) {
+    lastDemo = now;
+    if (step === 0) siklus++;
+    setTarget(seq[step], false);
+    step = (step + 1) % 4;
+  }
+  const maxStep = 130 * dt;
+  angle += Math.max(-maxStep, Math.min(maxStep, target - angle));
+  flapGroup.rotation.z = (angle - 90) * Math.PI / 180;
+  controls.update();
+  renderer.render(scene, camera);
+  updateTags(vw, vh);
+  requestAnimationFrame(frame);
+}
+
+applyTheme();
+setGlass(true);
+setView('iso');
+siklus = 1;
+refreshUI();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
