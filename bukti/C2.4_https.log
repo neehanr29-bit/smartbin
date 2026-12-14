@@ -1,0 +1,86 @@
+﻿[01:21:55] Pages sudah menyajikan v1.3.1 (1 detik)
+[01:22:23] Upload USB v131 selesai
+[01:22:23] === BOOT v1.3.1 DENGAN HTTPS ===
+[01:22:24] ets Jul 29 2019 12:21:46
+[01:22:24] rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+[01:22:24] configsip: 0, SPIWP:0xee
+[01:22:24] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[01:22:24] mode:DIO, clock div:1
+[01:22:24] load:0x3fff0040,len:4868
+[01:22:24] load:0x40078000,len:16516
+[01:22:24] load:0x40080400,len:3580
+[01:22:24] entry 0x400805b4
+[01:22:24] === kel01 | esp32 | firmware v1.3.1 ===
+[01:22:26] [WiFi] Menghubungkan......
+[01:22:26] [WiFi] Tersambung. IP: 192.168.137.168
+[01:22:29] [NTP] Sinkronisasi jam.......... OK
+[01:22:29] Ketik 'u' di Serial Monitor untuk cek update sekarang.
+[01:22:29] [Manifest] GET https://neehanr29-bit.github.io/ota-kel01/kel01/manifest-esp32.json
+[01:22:31] [Versi] Berjalan v1.3.1 | Server v1.3.1
+[01:22:31] [Versi] Tidak ada versi yang lebih baru.
+[01:22:31] HASIL KONEKSI_HTTPS: SESUAI HARAPAN
+[01:23:00] Pages sudah menyajikan v1.4.0 (25 detik)
+[01:23:00] === UPDATE LEWAT HTTPS ke 1.4.0 ===
+[01:23:01] [Manifest] GET https://neehanr29-bit.github.io/ota-kel01/kel01/manifest-esp32.json
+[01:23:03] [Versi] Berjalan v1.3.1 | Server v1.4.0
+[01:23:03] [OTA] Mengunduh v1.4.0 (1126144 byte) dari https://neehanr29-bit.github.io/ota-kel01/kel01/fw-esp32-1.4.0.bin
+[01:24:03] [OTA] Tertulis 1126144/1126144 byte
+[01:24:03] [OTA] Biner terverifikasi (ukuran + MD5).
+[01:24:03] [OTA] Reboot ke firmware baru...
+[01:24:04] ets Jul 29 2019 12:21:46
+[01:24:04] rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+[01:24:04] configsip: 0, SPIWP:0xee
+[01:24:04] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[01:24:04] mode:DIO, clock div:1
+[01:24:04] load:0x3fff0040,len:4868
+[01:24:04] load:0x40078000,len:16516
+[01:24:04] load:0x40080400,len:3580
+[01:24:04] entry 0x400805b4
+[01:24:04] === kel01 | esp32 | firmware v1.4.0 ===
+[01:24:06] [WiFi] Menghubungkan.....
+[01:24:06] [WiFi] Tersambung. IP: 192.168.137.168
+[01:24:06] [NTP] Sinkronisasi jam OK
+[01:24:06] Ketik 'u' di Serial Monitor untuk cek update sekarang.
+[01:24:06] [Manifest] GET https://neehanr29-bit.github.io/ota-kel01/kel01/manifest-esp32.json
+[01:24:07] [Versi] Berjalan v1.4.0 | Server v1.4.0
+[01:24:07] [Versi] Tidak ada versi yang lebih baru.
+[01:24:07] HASIL UPDATE_HTTPS: SESUAI HARAPAN
+[01:24:54] Upload USB v140_ca_salah selesai
+[01:24:54] === SERTIFIKAT SALAH (satu baris root_ca.h diubah) ===
+[01:24:54] ets Jul 29 2019 12:21:46
+[01:24:54] rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+[01:24:54] configsip: 0, SPIWP:0xee
+[01:24:54] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[01:24:54] mode:DIO, clock div:1
+[01:24:54] load:0x3fff0040,len:4868
+[01:24:54] load:0x40078000,len:16516
+[01:24:54] load:0x40080400,len:3580
+[01:24:54] entry 0x400805b4
+[01:24:55] === kel01 | esp32 | firmware v1.4.0 ===
+[01:24:56] [WiFi] Menghubungkan.....
+[01:24:56] [WiFi] Tersambung. IP: 192.168.137.168
+[01:24:57] [NTP] Sinkronisasi jam.... OK
+[01:24:57] Ketik 'u' di Serial Monitor untuk cek update sekarang.
+[01:24:57] [Manifest] GET https://neehanr29-bit.github.io/ota-kel01/kel01/manifest-esp32.json
+[01:24:58] [Manifest] Gagal, HTTP -1 (connection refused)
+[01:24:58] HASIL CA_SALAH: SESUAI HARAPAN
+[01:25:18] Upload USB v140 selesai
+[01:25:18] === ROOT CA DIKEMBALIKAN ===
+[01:25:19] ets Jul 29 2019 12:21:46
+[01:25:19] rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+[01:25:19] configsip: 0, SPIWP:0xee
+[01:25:19] clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+[01:25:19] mode:DIO, clock div:1
+[01:25:19] load:0x3fff0040,len:4868
+[01:25:19] load:0x40078000,len:16516
+[01:25:19] load:0x40080400,len:3580
+[01:25:19] entry 0x400805b4
+[01:25:19] === kel01 | esp32 | firmware v1.4.0 ===
+[01:25:21] [WiFi] Menghubungkan.....
+[01:25:21] [WiFi] Tersambung. IP: 192.168.137.168
+[01:25:24] [NTP] Sinkronisasi jam............ OK
+[01:25:24] Ketik 'u' di Serial Monitor untuk cek update sekarang.
+[01:25:24] [Manifest] GET https://neehanr29-bit.github.io/ota-kel01/kel01/manifest-esp32.json
+[01:25:27] [Versi] Berjalan v1.4.0 | Server v1.4.0
+[01:25:27] [Versi] Tidak ada versi yang lebih baru.
+[01:25:27] HASIL CA_PULIH: SESUAI HARAPAN
