@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Praktikum OTA - Pertemuan 1: Push OTA di jaringan lokal (LAN)
  * Board : NodeMCU ESP8266 atau ESP32 DevKit (satu kode untuk keduanya)
  * Library: bawaan core (ArduinoOTA), tidak perlu instal tambahan
@@ -29,10 +29,10 @@ Servo servoPemilah;
 #endif
 
 // ---- Versi firmware: NAIKKAN setiap kali membuat versi baru ----
-const char* FW_VERSION = "1.0.0";
+const char* FW_VERSION = "1.2.0";
 
 // ---- Penanda visual versi: ubah ke 200 pada versi 1.1.0 ----
-const unsigned long BLINK_INTERVAL_MS = 1000;
+const unsigned long BLINK_INTERVAL_MS = 200;
 
 const int LED_PIN = 2;           // LED bawaan: GPIO2 (NodeMCU D4 / ESP32 DevKit)
 unsigned long lastBlink = 0;
